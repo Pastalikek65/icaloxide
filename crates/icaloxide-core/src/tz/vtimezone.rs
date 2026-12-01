@@ -322,7 +322,7 @@ enum ObsFreq {
 
 fn parse_weekday_code(code: &str) -> Option<(Option<i8>, u8)> {
     let trimmed = code.trim();
-    if trimmed.len() < 2 {
+    if trimmed.len() < 2 || !trimmed.is_ascii() {
         return None;
     }
     let split_at = trimmed.len() - 2;

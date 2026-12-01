@@ -249,8 +249,16 @@ class Parameters(dict):  # type: ignore[type-arg]
         self._on_mutate = _on_mutate
 
     def _notify_mutate(self) -> None:
-        if self._on_mutate is not None:
-            self._on_mutate()
+        cb = getattr(self, "_on_mutate", None)
+        if cb is not None:
+            cb()
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {"quote_also": list(getattr(self, "quote_also", ())), "_on_mutate": None}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.quote_also = list(state.get("quote_also", ()))
+        self._on_mutate = None
 
     def __deepcopy__(self, memo: dict[int, Any]) -> Parameters:
         cloned = Parameters({k: copy.deepcopy(v, memo) for k, v in self.items()})
@@ -620,8 +628,16 @@ class vRecur(dict):  # type: ignore[type-arg]
         self._on_mutate = _on_mutate
 
     def _notify_mutate(self) -> None:
-        if self._on_mutate is not None:
-            self._on_mutate()
+        cb = getattr(self, "_on_mutate", None)
+        if cb is not None:
+            cb()
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {"params": getattr(self, "params", Parameters()), "_on_mutate": None}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.params = state.get("params", Parameters())
+        self._on_mutate = None
 
     def __deepcopy__(self, memo: dict[int, Any]) -> vRecur:
         return vRecur(

@@ -913,3 +913,46 @@ END:VCALENDAR\r\n";
         .unwrap();
     assert_eq!(streamed.len(), 1);
 }
+
+#[test]
+fn non_ascii_utf8_byday_and_valarm_repeat_cap() {
+    for bad in [
+        "FREQ=WEEKLY;BYDAY=ö",
+        "FREQ=WEEKLY;BYDAY=1ö",
+        "FREQ=WEEKLY;BYDAY=🚀",
+    ] {
+        assert!(matches!(
+            RRule::parse(bad),
+            Err(RRuleError::InvalidWeekday(_))
+        ));
+    }
+
+    let ics = "\
+BEGIN:VCALENDAR\r\n\
+VERSION:2.0\r\n\
+PRODID:-//Test//EN\r\n\
+BEGIN:VEVENT\r\n\
+UID:repeat-dos\r\n\
+DTSTART:20260701T100000Z\r\n\
+DURATION:PT1H\r\n\
+BEGIN:VALARM\r\n\
+ACTION:DISPLAY\r\n\
+DESCRIPTION:Flood\r\n\
+TRIGGER:-PT15M\r\n\
+REPEAT:10000000\r\n\
+DURATION:PT1S\r\n\
+END:VALARM\r\n\
+END:VEVENT\r\n\
+END:VCALENDAR\r\n";
+
+    let cal = Arc::new(Calendar::parse_str(ics).unwrap());
+    let opts = QueryOptions {
+        components: vec![icaloxide_core::ComponentKind::VAlarm].into(),
+        ..QueryOptions::default()
+    };
+    let q = CalendarQuery::new(cal, opts).unwrap();
+    let occs = q
+        .between(utc_ts(2026, 7, 1, 0, 0, 0), utc_ts(2026, 7, 31, 0, 0, 0))
+        .unwrap();
+    assert_eq!(occs.len(), 10_001);
+}

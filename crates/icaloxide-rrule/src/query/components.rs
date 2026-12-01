@@ -74,6 +74,8 @@ fn period_to_occ(
     }
 }
 
+const MAX_VALARM_REPEAT: u32 = 10_000;
+
 /// Expand relative `VALARM` triggers attached to a parent `VEVENT` or `VTODO` occurrence.
 pub fn expand_alarms_for_parent(
     parent_comp: ComponentRef<'_>,
@@ -94,7 +96,9 @@ pub fn expand_alarms_for_parent(
         };
 
         let repeat = match child.property(&PropertyName::Repeat).map(|p| &p.value) {
-            Some(PropertyValue::Integer(n)) if *n > 0 => *n as u32,
+            Some(PropertyValue::Integer(n)) if *n > 0 => {
+                (*n).min(i64::from(MAX_VALARM_REPEAT)) as u32
+            }
             _ => 0,
         };
         let repeat_dur_secs = match child.property(&PropertyName::Duration).map(|p| &p.value) {
@@ -110,14 +114,14 @@ pub fn expand_alarms_for_parent(
         } else {
             parent_occ.start_utc
         };
-        let base_utc = anchor_utc + dur.total_seconds();
+        let base_utc = anchor_utc.saturating_add(dur.total_seconds());
         let count = if repeat > 0 && repeat_dur_secs > 0 {
             repeat
         } else {
             0
         };
         for idx in 0..=count {
-            let fire_utc = base_utc + i64::from(idx) * repeat_dur_secs;
+            let fire_utc = base_utc.saturating_add(i64::from(idx).saturating_mul(repeat_dur_secs));
             let fire_local = utc_to_cal_datetime(fire_utc);
             out.push(Occurrence {
                 component_id: child.id(),
@@ -155,7 +159,9 @@ pub fn extract_absolute_alarms(
         };
 
         let repeat = match child.property(&PropertyName::Repeat).map(|p| &p.value) {
-            Some(PropertyValue::Integer(n)) if *n > 0 => *n as u32,
+            Some(PropertyValue::Integer(n)) if *n > 0 => {
+                (*n).min(i64::from(MAX_VALARM_REPEAT)) as u32
+            }
             _ => 0,
         };
         let repeat_dur_secs = match child.property(&PropertyName::Duration).map(|p| &p.value) {
@@ -170,7 +176,7 @@ pub fn extract_absolute_alarms(
             0
         };
         for idx in 0..=count {
-            let t_utc = fire_utc + i64::from(idx) * repeat_dur_secs;
+            let t_utc = fire_utc.saturating_add(i64::from(idx).saturating_mul(repeat_dur_secs));
             let t_local = if idx == 0 {
                 dt.clone()
             } else {

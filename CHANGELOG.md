@@ -5,6 +5,18 @@ All notable changes to `icaloxide` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.6] - 2026-12-01
+
+### Bug Fixes (Independent Audit: UTF-8 `BYDAY` Panic Guards, `VALARM` `REPEAT` DoS Cap, `pickle`)
+
+- **UTF-8 `BYDAY` Panic Prevention (`icaloxide-rrule`, `icaloxide-core`)**:
+  - Added ASCII validation (`!trimmed.is_ascii()`) before byte slicing in `ByWeekday::parse` and `parse_weekday_code` (`vtimezone.rs`), eliminating Rust panics on multi-byte UTF-8 characters inside malformed `BYDAY` tokens even in lenient / `skip_bad_series` mode.
+- **`VALARM` `REPEAT` DoS & Overflow Cap (`icaloxide-rrule`, `icaloxide.compat.alarms`)**:
+  - Capped `VALARM` `REPEAT` expansion at `10_000` repeats in `extract_relative_alarms`, `extract_absolute_alarms` (using saturating `i64` arithmetic), and Python `Alarms._repeat_triggers`, preventing unbounded memory/CPU exhaustion on `REPEAT:10000000`.
+- **`Parameters` & `vRecur` `pickle` Support (`icaloxide.compat.icalendar`)**:
+  - Guarded `_notify_mutate` with `getattr(self, "_on_mutate", None)` and implemented `__getstate__`/`__setstate__` on both `Parameters` and `vRecur` so pickling/unpickling `dict` subclasses succeeds cleanly without `AttributeError`.
+- **Verification**: Added `tests/test_audit_v096.py` (UTF-8 `BYDAY`, 500-case binary mutation fuzzing, `VALARM` `REPEAT` DoS cap, `Parameters`/`vRecur` pickle, 8-thread concurrency) and Rust regressions in `rrule_tests.rs` & `tz_tests.rs`.
+
 ## [0.9.5] - 2026-11-28
 
 ### Bug Fixes (Round-6 jCal/xCal `RRULE;UNTIL`, All-Day `VALARM`, and Leading-Slash `TZID`)

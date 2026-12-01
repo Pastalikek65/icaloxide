@@ -128,7 +128,7 @@ pub struct ByWeekday {
 impl ByWeekday {
     pub fn parse(raw: &str) -> Result<Self, RRuleError> {
         let trimmed = raw.trim();
-        if trimmed.len() < 2 {
+        if trimmed.len() < 2 || !trimmed.is_ascii() {
             return Err(RRuleError::InvalidWeekday(trimmed.into()));
         }
         let split_at = trimmed.len() - 2;

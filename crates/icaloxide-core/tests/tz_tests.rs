@@ -302,3 +302,10 @@ END:VCALENDAR\r\n";
         3 * 3600
     );
 }
+
+#[test]
+fn non_ascii_utf8_byday_in_vtimezone_does_not_panic() {
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//T//EN\r\nBEGIN:VTIMEZONE\r\nTZID:Custom/Bad\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=1ö\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nEND:VCALENDAR\r\n";
+    let cal = Calendar::parse_with_options(ics.as_bytes(), &ParseOptions::lenient()).unwrap();
+    let _ = cal.tz_registry().resolve("Custom/Bad");
+}

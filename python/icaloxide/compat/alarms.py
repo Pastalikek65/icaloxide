@@ -114,6 +114,9 @@ class AlarmTime:
         return f"AlarmTime(trigger={self._trigger!r}, active={self.is_active()!r})"
 
 
+MAX_ALARM_REPEAT = 10_000
+
+
 class Alarms:
     """Compute trigger times and active/acknowledged/snoozed states across alarms."""
 
@@ -221,7 +224,7 @@ class Alarms:
     @staticmethod
     def _repeat_triggers(first: Any, alarm: Any) -> Iterator[Any]:
         yield first
-        repeat = int(alarm.decoded("REPEAT", 0) or 0)
+        repeat = min(int(alarm.decoded("REPEAT", 0) or 0), MAX_ALARM_REPEAT)
         dur = alarm.decoded("DURATION", None)
         if repeat > 0 and isinstance(dur, datetime.timedelta):
             for idx in range(1, repeat + 1):
