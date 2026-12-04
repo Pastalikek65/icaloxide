@@ -82,6 +82,60 @@ def compile_vtimezone_transitions(
 def fold_ical_lines(lines: List[str]) -> bytes: ...
 def resolve_tzid(tzid: str) -> Optional[str]: ...
 
+class RRule:
+    def __init__(self, rrule: str) -> None: ...
+    @classmethod
+    def parse(cls, rrule: str) -> RRule: ...
+    @property
+    def freq(self) -> str: ...
+    @property
+    def interval(self) -> int: ...
+    @property
+    def count(self) -> Optional[int]: ...
+    @property
+    def until(self) -> Optional[DateLike]: ...
+    @property
+    def wkst(self) -> str: ...
+    def between(
+        self,
+        dtstart: DateLike,
+        start: DateLike,
+        end: DateLike,
+        *,
+        tzid: Optional[str] = None,
+        max_periods: Optional[int] = None,
+    ) -> List[DateLike]: ...
+    def after(
+        self,
+        dtstart: DateLike,
+        after_dt: DateLike,
+        *,
+        limit: Optional[int] = None,
+        tzid: Optional[str] = None,
+        max_periods: Optional[int] = None,
+    ) -> List[DateLike]: ...
+    def all(
+        self,
+        dtstart: DateLike,
+        *,
+        limit: Optional[int] = None,
+        tzid: Optional[str] = None,
+        max_periods: Optional[int] = None,
+    ) -> List[DateLike]: ...
+    def count_between(
+        self,
+        dtstart: DateLike,
+        start: DateLike,
+        end: DateLike,
+        *,
+        tzid: Optional[str] = None,
+        max_periods: Optional[int] = None,
+    ) -> int: ...
+    def to_ical(self) -> str: ...
+    def __str__(self) -> str: ...
+    def __repr__(self) -> str: ...
+    def __eq__(self, other: object) -> bool: ...
+
 class CalendarQuery:
     @property
     def suppressed_errors(self) -> List[str]: ...
@@ -192,6 +246,10 @@ class CalendarBuilder:
         location: Optional[str] = None,
         description: Optional[str] = None,
         categories: Optional[List[str]] = None,
+        exdates: Optional[List[DateLike]] = None,
+        rdates: Optional[List[DateLike]] = None,
+        status: Optional[str] = None,
+        url: Optional[str] = None,
     ) -> None: ...
     def add_todo(
         self,
@@ -200,8 +258,11 @@ class CalendarBuilder:
         summary: str,
         start: Optional[DateLike] = None,
         due: Optional[DateLike] = None,
+        duration: Optional[datetime.timedelta] = None,
         tzid: Optional[str] = None,
         status: Optional[str] = None,
+        priority: Optional[int] = None,
+        rrule: Optional[str] = None,
     ) -> None: ...
     def add_journal(
         self,

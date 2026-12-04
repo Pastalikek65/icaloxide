@@ -14,7 +14,8 @@ use icaloxide_core::{
     UtcOffset,
 };
 use icaloxide_rrule::{
-    AfterIter, CalendarQuery, IterationBudget, Occurrence, QueryOptions, RRuleError,
+    AfterIter, CalendarQuery, IterationBudget, LocalDateTime, Occurrence, QueryOptions,
+    RRule as CoreRRule, RRuleError, RRuleIter, UntilValue,
 };
 use pyo3::exceptions::{PyKeyError, PyOSError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -1726,7 +1727,7 @@ impl PyCalendarBuilder {
     }
 
     #[allow(clippy::too_many_arguments)]
-    #[pyo3(signature = (*, uid, summary, start, end=None, duration=None, rrule=None, tzid=None, location=None, description=None, categories=None))]
+    #[pyo3(signature = (*, uid, summary, start, end=None, duration=None, rrule=None, tzid=None, location=None, description=None, categories=None, exdates=None, rdates=None, status=None, url=None))]
     fn add_event(
         &mut self,
         uid: &str,
@@ -1739,6 +1740,10 @@ impl PyCalendarBuilder {
         location: Option<&str>,
         description: Option<&str>,
         categories: Option<Vec<String>>,
+        exdates: Option<Vec<Bound<'_, PyAny>>>,
+        rdates: Option<Vec<Bound<'_, PyAny>>>,
+        status: Option<&str>,
+        url: Option<&str>,
     ) -> PyResult<()> {
         let comp_id = self.cal.add_component(ComponentKind::VEvent);
         let start_val = py_to_temporal(start, tzid)?;
@@ -1749,6 +1754,20 @@ impl PyCalendarBuilder {
         let dur_val = match duration {
             Some(d) => Some(py_duration_to_cal(d)?),
             None => None,
+        };
+        let exdate_vals: Vec<PyInputTemporal> = match exdates {
+            Some(items) => items
+                .iter()
+                .map(|item| py_to_temporal(item, tzid))
+                .collect::<PyResult<_>>()?,
+            None => Vec::new(),
+        };
+        let rdate_vals: Vec<PyInputTemporal> = match rdates {
+            Some(items) => items
+                .iter()
+                .map(|item| py_to_temporal(item, tzid))
+                .collect::<PyResult<_>>()?,
+            None => Vec::new(),
         };
 
         if let Some(mut ev) = self.cal.component_mut(comp_id) {
@@ -1776,6 +1795,24 @@ impl PyCalendarBuilder {
                     PropertyValue::Recur(CompactString::from(r)),
                 ));
             }
+            for ex in exdate_vals {
+                ev.add_property(temporal_to_property(PropertyName::ExDate, ex));
+            }
+            for rd in rdate_vals {
+                ev.add_property(temporal_to_property(PropertyName::RDate, rd));
+            }
+            if let Some(st) = status {
+                ev.add_property(Property::new(
+                    PropertyName::Status,
+                    PropertyValue::Text(CompactString::from(st)),
+                ));
+            }
+            if let Some(u) = url {
+                ev.add_property(Property::new(
+                    PropertyName::Url,
+                    PropertyValue::Uri(CompactString::from(u)),
+                ));
+            }
             if let Some(loc) = location {
                 ev.add_property(Property::new(
                     PropertyName::Location,
@@ -1799,15 +1836,19 @@ impl PyCalendarBuilder {
         Ok(())
     }
 
-    #[pyo3(signature = (*, uid, summary, start=None, due=None, tzid=None, status=None))]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (*, uid, summary, start=None, due=None, duration=None, tzid=None, status=None, priority=None, rrule=None))]
     fn add_todo(
         &mut self,
         uid: &str,
         summary: &str,
         start: Option<&Bound<'_, PyAny>>,
         due: Option<&Bound<'_, PyAny>>,
+        duration: Option<&Bound<'_, PyAny>>,
         tzid: Option<&str>,
         status: Option<&str>,
+        priority: Option<i64>,
+        rrule: Option<&str>,
     ) -> PyResult<()> {
         let comp_id = self.cal.add_component(ComponentKind::VTodo);
         let start_val = match start {
@@ -1816,6 +1857,10 @@ impl PyCalendarBuilder {
         };
         let due_val = match due {
             Some(d) => Some(py_to_temporal(d, tzid)?),
+            None => None,
+        };
+        let todo_duration = match duration {
+            Some(d) => Some(py_duration_to_cal(d)?),
             None => None,
         };
 
@@ -1834,10 +1879,28 @@ impl PyCalendarBuilder {
             if let Some(dv) = due_val {
                 td.add_property(temporal_to_property(PropertyName::Due, dv));
             }
+            if let Some(dur) = todo_duration {
+                td.add_property(Property::new(
+                    PropertyName::Duration,
+                    PropertyValue::Duration(dur),
+                ));
+            }
             if let Some(st) = status {
                 td.add_property(Property::new(
                     PropertyName::Status,
                     PropertyValue::Text(CompactString::from(st)),
+                ));
+            }
+            if let Some(prio) = priority {
+                td.add_property(Property::new(
+                    PropertyName::Priority,
+                    PropertyValue::Integer(prio),
+                ));
+            }
+            if let Some(r) = rrule {
+                td.add_property(Property::new(
+                    PropertyName::RRule,
+                    PropertyValue::Recur(CompactString::from(r)),
                 ));
             }
         }
@@ -1970,9 +2033,415 @@ impl PyCalendarBuilder {
         }
     }
 
-    fn to_ical<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
-        let s = py.allow_threads(|| self.cal.to_ical());
+    #[pyo3(signature = (sorted=false))]
+    fn to_ical<'py>(&self, py: Python<'py>, sorted: bool) -> Bound<'py, PyBytes> {
+        let s = py.allow_threads(|| {
+            if sorted {
+                self.cal.to_ical_sorted()
+            } else {
+                self.cal.to_ical()
+            }
+        });
         PyBytes::new(py, s.as_bytes())
+    }
+}
+
+struct ParsedRuleStart {
+    ldt: LocalDateTime,
+    tz_ref: TimeZoneRef,
+    is_all_day: bool,
+    tz: CalendarTimeZone,
+}
+
+fn parse_core_rrule(raw: &str) -> PyResult<CoreRRule> {
+    let trimmed = raw.trim();
+    let body = if trimmed.len() >= 6 && trimmed[..6].eq_ignore_ascii_case("RRULE:") {
+        &trimmed[6..]
+    } else {
+        trimmed
+    };
+    CoreRRule::parse(body).map_err(|e| rrule_err_to_py(&e))
+}
+
+fn parse_rule_start(
+    dtstart: &Bound<'_, PyAny>,
+    tzid: Option<&str>,
+    reg: &TzRegistry,
+) -> PyResult<ParsedRuleStart> {
+    match py_to_temporal(dtstart, tzid)? {
+        PyInputTemporal::Date(d) => Ok(ParsedRuleStart {
+            ldt: LocalDateTime::new(
+                d,
+                CalTime {
+                    hour: 0,
+                    minute: 0,
+                    second: 0,
+                },
+            ),
+            tz_ref: TimeZoneRef::Floating,
+            is_all_day: true,
+            tz: CalendarTimeZone::Utc,
+        }),
+        PyInputTemporal::DateTime(cdt) => {
+            let tz = match &cdt.tz {
+                TimeZoneRef::Utc | TimeZoneRef::Floating => CalendarTimeZone::Utc,
+                TimeZoneRef::TzId(id) => reg
+                    .resolve(id.as_str())
+                    .ok_or_else(|| PyValueError::new_err(format!("unknown timezone: {id}")))?,
+            };
+            Ok(ParsedRuleStart {
+                ldt: LocalDateTime::new(cdt.date, cdt.time),
+                tz_ref: cdt.tz,
+                is_all_day: false,
+                tz,
+            })
+        }
+    }
+}
+
+fn compute_rule_until(
+    rule: &CoreRRule,
+    start: &ParsedRuleStart,
+) -> (Option<LocalDateTime>, Option<i64>) {
+    let Some(until) = &rule.until else {
+        return (None, None);
+    };
+    match until {
+        UntilValue::Date(d) => {
+            if start.is_all_day {
+                (
+                    Some(LocalDateTime::new(
+                        *d,
+                        CalTime {
+                            hour: 23,
+                            minute: 59,
+                            second: 59,
+                        },
+                    )),
+                    None,
+                )
+            } else {
+                let until_utc = i64::from(d.to_days_since_epoch()) * 86_400;
+                (
+                    Some(LocalDateTime::from_naive_timestamp(
+                        until_utc.saturating_add(86_400),
+                    )),
+                    Some(until_utc),
+                )
+            }
+        }
+        UntilValue::DateTime(dt_u) => {
+            if start.is_all_day {
+                return (Some(LocalDateTime::new(dt_u.date, dt_u.time)), None);
+            }
+            if dt_u.tz == TimeZoneRef::Floating && start.tz_ref == TimeZoneRef::Floating {
+                return (Some(LocalDateTime::new(dt_u.date, dt_u.time)), None);
+            }
+            let until_utc = if dt_u.tz == TimeZoneRef::Utc {
+                i64::from(dt_u.date.to_days_since_epoch()) * 86_400
+                    + i64::from(dt_u.time.seconds_since_midnight())
+            } else {
+                start
+                    .tz
+                    .resolve_local(dt_u.date, dt_u.time, DstDisambiguation::Compatible)
+                    .map_or_else(
+                        |_| {
+                            i64::from(dt_u.date.to_days_since_epoch()) * 86_400
+                                + i64::from(dt_u.time.seconds_since_midnight())
+                        },
+                        |r| r.utc_timestamp,
+                    )
+            };
+            (
+                Some(LocalDateTime::from_naive_timestamp(
+                    until_utc.saturating_add(86_400),
+                )),
+                Some(until_utc),
+            )
+        }
+    }
+}
+
+fn expand_rule_matches(
+    rule: &CoreRRule,
+    start: &ParsedRuleStart,
+    window: Option<(i64, i64)>,
+    min_utc: Option<i64>,
+    limit: Option<usize>,
+    max_periods: Option<usize>,
+) -> Result<Vec<(LocalDateTime, i64)>, RRuleError> {
+    let mut budget = IterationBudget::default();
+    if let Some(mp) = max_periods {
+        budget.max_periods = mp;
+    }
+    let (until_local, until_utc_opt) = compute_rule_until(rule, start);
+    let target_utc = window.map(|(w_start, _)| w_start).or(min_utc);
+    let ff = target_utc.map(|t| {
+        if start.is_all_day || start.tz_ref == TimeZoneRef::Floating {
+            LocalDateTime::from_naive_timestamp(t)
+        } else {
+            LocalDateTime::from_naive_timestamp(t.saturating_sub(86_400))
+        }
+    });
+    let mut out = Vec::new();
+    if limit == Some(0) {
+        return Ok(out);
+    }
+    let iter = RRuleIter::new(rule, start.ldt, until_local, ff, budget);
+    for item in iter {
+        let ldt = item?;
+        let utc_ts = if start.is_all_day
+            || start.tz_ref == TimeZoneRef::Floating
+            || start.tz_ref == TimeZoneRef::Utc
+        {
+            ldt.to_naive_timestamp()
+        } else {
+            let Ok(resolved) =
+                start
+                    .tz
+                    .resolve_local(ldt.date, ldt.time, DstDisambiguation::Compatible)
+            else {
+                continue;
+            };
+            resolved.utc_timestamp
+        };
+        if until_utc_opt.is_some_and(|u| utc_ts > u) {
+            break;
+        }
+        if window.is_some_and(|(_, w_end)| utc_ts >= w_end) {
+            break;
+        }
+        if window.is_some_and(|(w_start, _)| utc_ts < w_start) {
+            continue;
+        }
+        if min_utc.is_some_and(|m| utc_ts < m) {
+            continue;
+        }
+        out.push((ldt, utc_ts));
+        if limit.is_some_and(|lim| out.len() >= lim) {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+fn matches_to_py_list(
+    py: Python<'_>,
+    reg: &TzRegistry,
+    start: &ParsedRuleStart,
+    matches: Vec<(LocalDateTime, i64)>,
+) -> PyResult<Vec<PyObject>> {
+    let mut out = Vec::with_capacity(matches.len());
+    for (ldt, utc_ts) in matches {
+        if start.is_all_day {
+            out.push(cal_date_to_py(py, ldt.date)?.unbind());
+        } else {
+            let cdt = CalDateTime {
+                date: ldt.date,
+                time: ldt.time,
+                tz: start.tz_ref.clone(),
+            };
+            out.push(cal_datetime_to_py_with_utc(py, reg, &cdt, utc_ts)?.unbind());
+        }
+    }
+    Ok(out)
+}
+
+/// Standalone RFC 5545 `RRULE` parser and fast-forward recurrence expander.
+#[pyclass(name = "RRule", module = "icaloxide._icaloxide", frozen)]
+#[derive(Clone)]
+pub struct PyRRule {
+    inner: CoreRRule,
+}
+
+#[pymethods]
+impl PyRRule {
+    #[new]
+    fn new(rrule: &str) -> PyResult<Self> {
+        Ok(Self {
+            inner: parse_core_rrule(rrule)?,
+        })
+    }
+
+    #[classmethod]
+    fn parse(_cls: &Bound<'_, pyo3::types::PyType>, rrule: &str) -> PyResult<Self> {
+        Self::new(rrule)
+    }
+
+    #[getter]
+    fn freq(&self) -> &'static str {
+        self.inner.freq.as_str()
+    }
+
+    #[getter]
+    fn interval(&self) -> u32 {
+        self.inner.interval
+    }
+
+    #[getter]
+    fn count(&self) -> Option<u32> {
+        self.inner.count
+    }
+
+    #[getter]
+    fn until(&self, py: Python<'_>) -> PyResult<Option<PyObject>> {
+        match &self.inner.until {
+            None => Ok(None),
+            Some(UntilValue::Date(d)) => Ok(Some(cal_date_to_py(py, *d)?.unbind())),
+            Some(UntilValue::DateTime(dt)) => {
+                let reg = TzRegistry::default();
+                Ok(Some(cal_datetime_to_py(py, &reg, dt)?.unbind()))
+            }
+        }
+    }
+
+    #[getter]
+    fn wkst(&self) -> &'static str {
+        self.inner.wkst.as_str()
+    }
+
+    #[pyo3(signature = (dtstart, start, end, *, tzid=None, max_periods=None))]
+    fn between(
+        &self,
+        py: Python<'_>,
+        dtstart: &Bound<'_, PyAny>,
+        start: &Bound<'_, PyAny>,
+        end: &Bound<'_, PyAny>,
+        tzid: Option<&str>,
+        max_periods: Option<usize>,
+    ) -> PyResult<Vec<PyObject>> {
+        let reg = TzRegistry::default();
+        let parsed_start = parse_rule_start(dtstart, tzid, &reg)?;
+        let start_utc = py_time_bound_to_utc(start, &parsed_start.tz, false)?;
+        let end_utc = py_time_bound_to_utc(end, &parsed_start.tz, false)?;
+        if end_utc <= start_utc {
+            return Ok(Vec::new());
+        }
+        let matches = py
+            .allow_threads(|| {
+                expand_rule_matches(
+                    &self.inner,
+                    &parsed_start,
+                    Some((start_utc, end_utc)),
+                    None,
+                    None,
+                    max_periods,
+                )
+            })
+            .map_err(|e| rrule_err_to_py(&e))?;
+        matches_to_py_list(py, &reg, &parsed_start, matches)
+    }
+
+    #[pyo3(signature = (dtstart, after_dt, *, limit=None, tzid=None, max_periods=None))]
+    fn after(
+        &self,
+        py: Python<'_>,
+        dtstart: &Bound<'_, PyAny>,
+        after_dt: &Bound<'_, PyAny>,
+        limit: Option<usize>,
+        tzid: Option<&str>,
+        max_periods: Option<usize>,
+    ) -> PyResult<Vec<PyObject>> {
+        if self.inner.count.is_none() && self.inner.until.is_none() && limit.is_none() {
+            return Err(PyValueError::new_err(
+                "unbounded RRULE requires limit, COUNT, or UNTIL",
+            ));
+        }
+        let reg = TzRegistry::default();
+        let parsed_start = parse_rule_start(dtstart, tzid, &reg)?;
+        let min_utc = py_time_bound_to_utc(after_dt, &parsed_start.tz, false)?;
+        let matches = py
+            .allow_threads(|| {
+                expand_rule_matches(
+                    &self.inner,
+                    &parsed_start,
+                    None,
+                    Some(min_utc),
+                    limit,
+                    max_periods,
+                )
+            })
+            .map_err(|e| rrule_err_to_py(&e))?;
+        matches_to_py_list(py, &reg, &parsed_start, matches)
+    }
+
+    #[pyo3(signature = (dtstart, *, limit=None, tzid=None, max_periods=None))]
+    fn all(
+        &self,
+        py: Python<'_>,
+        dtstart: &Bound<'_, PyAny>,
+        limit: Option<usize>,
+        tzid: Option<&str>,
+        max_periods: Option<usize>,
+    ) -> PyResult<Vec<PyObject>> {
+        if self.inner.count.is_none() && self.inner.until.is_none() && limit.is_none() {
+            return Err(PyValueError::new_err(
+                "unbounded RRULE requires limit, COUNT, or UNTIL",
+            ));
+        }
+        let reg = TzRegistry::default();
+        let parsed_start = parse_rule_start(dtstart, tzid, &reg)?;
+        let matches = py
+            .allow_threads(|| {
+                expand_rule_matches(&self.inner, &parsed_start, None, None, limit, max_periods)
+            })
+            .map_err(|e| rrule_err_to_py(&e))?;
+        matches_to_py_list(py, &reg, &parsed_start, matches)
+    }
+
+    #[pyo3(signature = (dtstart, start, end, *, tzid=None, max_periods=None))]
+    fn count_between(
+        &self,
+        py: Python<'_>,
+        dtstart: &Bound<'_, PyAny>,
+        start: &Bound<'_, PyAny>,
+        end: &Bound<'_, PyAny>,
+        tzid: Option<&str>,
+        max_periods: Option<usize>,
+    ) -> PyResult<usize> {
+        let reg = TzRegistry::default();
+        let parsed_start = parse_rule_start(dtstart, tzid, &reg)?;
+        let start_utc = py_time_bound_to_utc(start, &parsed_start.tz, false)?;
+        let end_utc = py_time_bound_to_utc(end, &parsed_start.tz, false)?;
+        if end_utc <= start_utc {
+            return Ok(0);
+        }
+        let matches = py
+            .allow_threads(|| {
+                expand_rule_matches(
+                    &self.inner,
+                    &parsed_start,
+                    Some((start_utc, end_utc)),
+                    None,
+                    None,
+                    max_periods,
+                )
+            })
+            .map_err(|e| rrule_err_to_py(&e))?;
+        Ok(matches.len())
+    }
+
+    fn to_ical(&self) -> String {
+        self.inner.to_string()
+    }
+
+    fn __str__(&self) -> String {
+        self.inner.to_string()
+    }
+
+    fn __repr__(&self) -> String {
+        format!("RRule({:?})", self.inner.to_string())
+    }
+
+    fn __eq__(&self, other: &Self) -> bool {
+        self.inner == other.inner
+    }
+
+    fn __reduce__(&self, py: Python<'_>) -> (PyObject, (String,)) {
+        (
+            py.get_type::<Self>().into_any().unbind(),
+            (self.inner.to_string(),),
+        )
     }
 }
 
@@ -2110,6 +2579,7 @@ fn _icaloxide(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyOccurrence>()?;
     m.add_class::<PyOccurrenceIterator>()?;
     m.add_class::<PyOccurrencePageIterator>()?;
+    m.add_class::<PyRRule>()?;
     m.add_function(wrap_pyfunction!(_unpickle_calendar, m)?)?;
     m.add_function(wrap_pyfunction!(parse_component, m)?)?;
     m.add_function(wrap_pyfunction!(vtimezone_for_tzid, m)?)?;

@@ -955,4 +955,12 @@ END:VCALENDAR\r\n";
         .between(utc_ts(2026, 7, 1, 0, 0, 0), utc_ts(2026, 7, 31, 0, 0, 0))
         .unwrap();
     assert_eq!(occs.len(), 10_001);
+
+    // Narrow 1-minute window inside REPEAT:10000000 with PT1S steps (11:00:00..11:01:00 = 60 occs)
+    let narrow = q
+        .between(utc_ts(2026, 7, 1, 11, 0, 0), utc_ts(2026, 7, 1, 11, 1, 0))
+        .unwrap();
+    assert_eq!(narrow.len(), 60);
+    assert_eq!(narrow[0].start_utc, utc_ts(2026, 7, 1, 11, 0, 0));
+    assert_eq!(narrow[59].start_utc, utc_ts(2026, 7, 1, 11, 0, 59));
 }

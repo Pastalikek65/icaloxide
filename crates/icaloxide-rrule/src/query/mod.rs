@@ -15,7 +15,8 @@ use smallvec::SmallVec;
 
 use crate::error::{IterationBudget, RRuleError};
 use crate::query::components::{
-    expand_alarms_for_parent, extract_absolute_alarms, extract_freebusy_occurrences,
+    expand_alarms_for_parent, expand_alarms_for_parent_in_window, extract_absolute_alarms,
+    extract_freebusy_occurrences,
 };
 use crate::recurrence::series::{
     apply_this_and_future_shift, compute_end_local, compute_end_local_with_tz,
@@ -673,13 +674,15 @@ impl CalendarQuery {
 
         for p_occ in parent_occs {
             if let Some(p_comp) = self.cal.component(p_occ.component_id) {
-                for alarm_occ in
-                    expand_alarms_for_parent(p_comp, &p_occ, &self.reg, &self.default_tz)
-                {
-                    if overlaps_window(alarm_occ.start_utc, alarm_occ.end_utc, start_utc, end_utc) {
-                        out.push(alarm_occ);
-                    }
-                }
+                expand_alarms_for_parent_in_window(
+                    p_comp,
+                    &p_occ,
+                    &self.reg,
+                    &self.default_tz,
+                    start_utc,
+                    end_utc,
+                    out,
+                );
             }
         }
         Ok(())

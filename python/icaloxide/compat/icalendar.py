@@ -1809,6 +1809,7 @@ class Component:
         self._keep_recurrence = _keep_recurrence
         self._parent = _parent
         self._children_cache: Optional[_TrackedSubcomponents] = None
+        self._rust_cache: Optional[_ox.Calendar] = None
         self._errors: Optional[list[Any]] = None
         materialized = _rust_comp is None and _rust_cal is None
         self._materialized = materialized
@@ -1839,6 +1840,7 @@ class Component:
     def _mark_dirty(self) -> None:
         cur: Optional[Component] = self
         while cur is not None:
+            cur._rust_cache = None
             if not cur._materialized:
                 cur._ensure_materialized()
             cur = cur._parent
@@ -4006,6 +4008,7 @@ def _wrap_rust_occurrence_fast(
     obj._keep_recurrence = keep_recurrence
     obj._parent = None
     obj._children_cache = None
+    obj._rust_cache = None
     obj._props = None
     obj._subcomponents = None
     obj._errors = None
@@ -4349,7 +4352,9 @@ class Calendar(Component):
     def _as_rust_calendar(self) -> _ox.Calendar:
         if not self._materialized and self._rust_cal is not None:
             return self._rust_cal
-        return _ox.Calendar.from_ical(self.to_ical())
+        if self._rust_cache is None:
+            self._rust_cache = _ox.Calendar.from_ical(self.to_ical())
+        return self._rust_cache
 
     def __iter__(self) -> Iterator[Component]:
         return iter(self.subcomponents)
@@ -4397,7 +4402,7 @@ from icaloxide.compat.props_extra import (  # noqa: E402
 )
 
 Component.types_factory = TypesFactory()  # type: ignore[attr-defined]
-__version__ = str(getattr(_ox, "__version__", "0.5.1"))
+__version__ = str(getattr(_ox, "__version__", "0.10.0"))
 version = __version__
 version_tuple = tuple(int(p) for p in __version__.split(".")[:3] if p.isdigit())
 __version_tuple__ = version_tuple

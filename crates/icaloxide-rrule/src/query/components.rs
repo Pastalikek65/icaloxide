@@ -5,6 +5,7 @@ use icaloxide_core::model::{
 use icaloxide_core::tz::{CalendarTimeZone, TzRegistry};
 
 use crate::query::Occurrence;
+use crate::recurrence::series::overlaps_window;
 use crate::recurrence::{compute_end_local, resolve_datetime_with_fallback, SpanDuration};
 
 /// Extract all `FREEBUSY` period entries from a `VFREEBUSY` component.
@@ -84,6 +85,29 @@ pub fn expand_alarms_for_parent(
     _default_tz: &CalendarTimeZone,
 ) -> Vec<Occurrence> {
     let mut out = Vec::new();
+    append_relative_alarms(parent_comp, parent_occ, None, &mut out);
+    out
+}
+
+/// Expand relative `VALARM` triggers falling inside `[start_utc, end_utc)` in $O(1)$ per alarm.
+pub fn expand_alarms_for_parent_in_window(
+    parent_comp: ComponentRef<'_>,
+    parent_occ: &Occurrence,
+    _reg: &TzRegistry,
+    _default_tz: &CalendarTimeZone,
+    start_utc: i64,
+    end_utc: i64,
+    out: &mut Vec<Occurrence>,
+) {
+    append_relative_alarms(parent_comp, parent_occ, Some((start_utc, end_utc)), out);
+}
+
+fn append_relative_alarms(
+    parent_comp: ComponentRef<'_>,
+    parent_occ: &Occurrence,
+    window: Option<(i64, i64)>,
+    out: &mut Vec<Occurrence>,
+) {
     for child in parent_comp.children() {
         if child.kind() != &ComponentKind::VAlarm {
             continue;
@@ -120,8 +144,43 @@ pub fn expand_alarms_for_parent(
         } else {
             0
         };
-        for idx in 0..=count {
+        let (first_idx, last_idx) = if let Some((w_start, w_end)) = window {
+            if count == 0 {
+                if overlaps_window(base_utc, base_utc, w_start, w_end) {
+                    (0_u32, 0_u32)
+                } else {
+                    continue;
+                }
+            } else if w_end < base_utc {
+                continue;
+            } else {
+                let lo = if w_start <= base_utc {
+                    0_u32
+                } else {
+                    let delta = w_start.saturating_sub(base_utc);
+                    (delta / repeat_dur_secs).min(i64::from(count) + 1) as u32
+                };
+                let hi = if w_end == i64::MAX {
+                    count
+                } else {
+                    let delta = w_end.saturating_sub(base_utc);
+                    (delta / repeat_dur_secs).min(i64::from(count)) as u32
+                };
+                if lo > hi {
+                    continue;
+                }
+                (lo, hi)
+            }
+        } else {
+            (0, count)
+        };
+        for idx in first_idx..=last_idx {
             let fire_utc = base_utc.saturating_add(i64::from(idx).saturating_mul(repeat_dur_secs));
+            if let Some((w_start, w_end)) = window {
+                if !overlaps_window(fire_utc, fire_utc, w_start, w_end) {
+                    continue;
+                }
+            }
             let fire_local = utc_to_cal_datetime(fire_utc);
             out.push(Occurrence {
                 component_id: child.id(),
@@ -137,7 +196,6 @@ pub fn expand_alarms_for_parent(
             });
         }
     }
-    out
 }
 
 /// Extract absolute `DATE-TIME` `VALARM` triggers once per parent component.

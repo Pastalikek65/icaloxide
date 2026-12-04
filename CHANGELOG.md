@@ -5,6 +5,24 @@ All notable changes to `icaloxide` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-04
+
+### Added & Improved (Standalone `RRule`, $O(1)$ Alarm Window Skip, Builder Parity, Cache, Bidirectional CLI & Beta Metadata)
+
+- **Standalone Rust `icaloxide.RRule` Class (`icaloxide-py`)**:
+  - Exposed `icaloxide.RRule` directly to Python (`RRule(str)` / `RRule.parse(str)` accepting optional `RRULE:` prefix, `.freq`, `.interval`, `.count`, `.until`, `.wkst`, `.between()`, `.after()`, `.all()`, `.count_between()`, `.to_ical()`, `__eq__`, `__reduce__` pickle support) with full GIL-free execution and DST/all-day/`UNTIL` parity, complete with `.pyi` type stubs.
+- **$O(1)$ Window-Skipped `VALARM` `REPEAT` Expansion (`icaloxide-rrule`)**:
+  - Added `expand_alarms_for_parent_in_window` so narrow `between()` queries skip straight to `[first_idx..=last_idx]` arithmetic bounds instead of materializing and discarding up to `10_000` intermediate alarm occurrences.
+- **Extended `CalendarBuilder` (`icaloxide-py`, `_icaloxide.pyi`)**:
+  - Added missing `sorted=False` keyword parameter on `CalendarBuilder.to_ical(sorted=...)` matching `.pyi` stubs; extended `add_event(...)` with `exdates`, `rdates`, `status`, and `url`, and `add_todo(...)` with `duration`, `priority`, and `rrule`.
+- **Cached Materialized Rust Projection (`icaloxide.compat.icalendar`)**:
+  - Cached `_as_rust_calendar()` on materialized `compat.Calendar` instances and automatically invalidated `_rust_cache` via `_mark_dirty()` across property, `Parameters`, `vRecur`, `vDDDTypes`, and subcomponent mutations.
+- **Bidirectional & Enriched CLI (`icaloxide.cli`)**:
+  - Added auto-detected `--from {auto,ical,jcal,xcal}`, `--add-missing-timezones`, and `--sorted` to `icaloxide convert`, plus `--at`, `--free`, `--tz`, and `--limit` to `icaloxide query`.
+- **Packaging & CI**:
+  - Promoted package classifier to `Development Status :: 4 - Beta` and added Python `3.14` to `pyproject.toml` and `.github/workflows/ci.yml`.
+- **Verification**: Added `tests/test_v010_features.py` and updated `crates/icaloxide-rrule/tests/rrule_tests.rs`.
+
 ## [0.9.6] - 2026-12-01
 
 ### Bug Fixes (Independent Audit: UTF-8 `BYDAY` Panic Guards, `VALARM` `REPEAT` DoS Cap, `pickle`)
