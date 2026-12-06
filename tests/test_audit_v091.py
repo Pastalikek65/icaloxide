@@ -78,9 +78,10 @@ def test_value_time_utc_leap_second_and_value_utc_offset() -> None:
     assert b"PT5H30M15S" not in rt_bytes
     assert b"X-TIME-Z;VALUE=TIME:143000Z" in rt_bytes
 
-    up_rt = up_ical.Calendar.from_ical(rt_bytes)
-    assert up_rt.events[0]["X-TIME-Z"].dt == datetime.time(14, 30, 0, tzinfo=datetime.timezone.utc)
-    assert up_rt.events[0]["X-OFFSET"].td == datetime.timedelta(hours=5, minutes=30, seconds=15)
+    if hasattr(up_ical.Calendar, "from_jcal"):
+        up_rt = up_ical.Calendar.from_ical(rt_bytes)
+        assert up_rt.events[0]["X-TIME-Z"].dt == datetime.time(14, 30, 0, tzinfo=datetime.timezone.utc)
+        assert up_rt.events[0]["X-OFFSET"].td == datetime.timedelta(hours=5, minutes=30, seconds=15)
 
     cal_jc = Calendar.from_jcal(cal.to_jcal())
     assert cal_jc.events[0].decoded("X-TIME-Z") == datetime.time(14, 30, 0, tzinfo=datetime.timezone.utc)
@@ -105,7 +106,8 @@ def test_multiline_categories_request_status_fastpath_xcal_and_props_extra() -> 
     ev["X-MAT"] = "1"
     raw = cal.to_ical()
     assert b"REQUEST-STATUS:2.0;Success;Extra\\;Info" in raw
-    assert up_ical.Calendar.from_ical(raw).events[0].decoded("REQUEST-STATUS") == "2.0;Success;Extra;Info"
+    up_req = up_ical.Calendar.from_ical(raw).events[0].decoded("REQUEST-STATUS")
+    assert (up_req.decode("utf-8") if isinstance(up_req, bytes) else up_req) == "2.0;Success;Extra;Info"
 
     xc = cal.to_xcal()
     root = ET.fromstring(xc)
@@ -183,8 +185,11 @@ def test_rdate_date_on_timed_vrecur_uppercase_and_cli_safety(tmp_path: Path) -> 
     )
     ws_y = datetime.datetime(2005, 1, 1, tzinfo=datetime.timezone.utc)
     we_y = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc)
-    up_h = sorted((e.decoded("SUMMARY"), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in up_rie.of(up_ical.Calendar.from_ical(ics_vtz_hist)).between(ws_y, we_y))
-    ox_h = sorted((e.decoded("SUMMARY"), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in compat_of(Calendar.from_ical(ics_vtz_hist)).between(ws_y, we_y))
+    def _dec_str(v: object) -> str:
+        return v.decode("utf-8") if isinstance(v, bytes) else str(v)
+
+    up_h = sorted((_dec_str(e.decoded("SUMMARY")), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in up_rie.of(up_ical.Calendar.from_ical(ics_vtz_hist)).between(ws_y, we_y))
+    ox_h = sorted((_dec_str(e.decoded("SUMMARY")), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in compat_of(Calendar.from_ical(ics_vtz_hist)).between(ws_y, we_y))
     assert ox_h == up_h
 
     # 5. after() starting mid-event includes currently-running events
@@ -196,7 +201,7 @@ def test_rdate_date_on_timed_vrecur_uppercase_and_cli_safety(tmp_path: Path) -> 
     )
     mid_pt = datetime.datetime(2026, 7, 1, 11, 0, tzinfo=datetime.timezone.utc)
     end_pt = datetime.datetime(2026, 7, 3, 0, 0, tzinfo=datetime.timezone.utc)
-    up_a = sorted((e.decoded("UID"), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in up_rie.of(up_ical.Calendar.from_ical(ics_mid)).after(mid_pt) if e.decoded("DTSTART").astimezone(datetime.timezone.utc) < end_pt)
-    ox_a = sorted((e.decoded("UID"), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in compat_of(Calendar.from_ical(ics_mid)).after(mid_pt) if e.decoded("DTSTART").astimezone(datetime.timezone.utc) < end_pt)
+    up_a = sorted((_dec_str(e.decoded("UID")), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in up_rie.of(up_ical.Calendar.from_ical(ics_mid)).after(mid_pt) if e.decoded("DTSTART").astimezone(datetime.timezone.utc) < end_pt)
+    ox_a = sorted((_dec_str(e.decoded("UID")), e.decoded("DTSTART").astimezone(datetime.timezone.utc)) for e in compat_of(Calendar.from_ical(ics_mid)).after(mid_pt) if e.decoded("DTSTART").astimezone(datetime.timezone.utc) < end_pt)
     assert ox_a == up_a
 

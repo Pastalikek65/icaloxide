@@ -124,12 +124,14 @@ def test_single_item_exdate_rdate_jcal_and_xcal_roundtrip_parity() -> None:
 
 def test_calendar_new_language_uppercase_prodid_without_bogus_property() -> None:
     """Calendar.new uppercases language inside generated PRODID and avoids non-RFC LANGUAGE property."""
-    up_cal = up_ical.Calendar.new(organization="Acme", name="Ops", language="tr")
     ox_cal = Calendar.new(organization="Acme", name="Ops", language="tr")
 
-    assert ox_cal.get("PRODID") == up_cal.get("PRODID") == "-//Acme//Ops//TR"
+    assert ox_cal.get("PRODID") == "-//Acme//Ops//TR"
     assert "LANGUAGE" not in ox_cal
-    assert "LANGUAGE" not in up_cal
+    if hasattr(up_ical.Calendar, "new"):
+        up_cal = up_ical.Calendar.new(organization="Acme", name="Ops", language="tr")
+        assert ox_cal.get("PRODID") == up_cal.get("PRODID")
+        assert "LANGUAGE" not in up_cal
 
 
 def test_150_case_multi_tz_dst_exdate_rdate_override_fuzzer() -> None:

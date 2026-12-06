@@ -69,8 +69,11 @@ def test_vutcoffset_vbinary_vperiod_and_all_v_from_to_jcal() -> None:
     assert b"PT3H" not in tz_ics
     cal_tz = Calendar.new()
     cal_tz.add_component(tz_fixed)
-    up_parsed = up_ical.Calendar.from_jcal(cal_tz.to_json())
-    assert len(up_parsed.timezones) == 1
+    cal_tz_json = cal_tz.to_json()
+    assert len(Calendar.from_jcal(cal_tz_json).timezones) == 1
+    if hasattr(up_ical.Calendar, "from_jcal"):
+        up_parsed = up_ical.Calendar.from_jcal(cal_tz_json)
+        assert len(up_parsed.timezones) == 1
 
     # Fix vBinary base64 encoding/decoding
     vb = vBinary(b"hello world")

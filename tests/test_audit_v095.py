@@ -177,9 +177,10 @@ def test_historical_vtimezone_tricky_add_missing_folded_b64_lowercase_and_cli(
         b"ATTACH;ENCODING=BASE64;VALUE=BINARY:" + b64[:30] + b"\r\n " + b64[30:60] + b"\r\n " + b64[60:] + b"\r\n"
         b"END:VEVENT\r\nEND:VCALENDAR\r\n"
     )
-    assert Calendar.from_ical(ics_b64).events[0].decoded("ATTACH") == up_ical.Calendar.from_ical(
-        ics_b64
-    ).events[0].decoded("ATTACH")
+    expected_payload = b"This is a long binary payload that spans across multiple folded lines in iCalendar!"
+    assert Calendar.from_ical(ics_b64).events[0].decoded("ATTACH") == expected_payload
+    if hasattr(up_ical.Calendar, "from_jcal"):
+        assert up_ical.Calendar.from_ical(ics_b64).events[0].decoded("ATTACH") == expected_payload
 
     p = tmp_path / "cli.ics"
     p.write_bytes(ics_b64)

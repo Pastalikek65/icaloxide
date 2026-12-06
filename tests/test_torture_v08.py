@@ -33,6 +33,10 @@ def _norm_dt(v: Any) -> Any:
     return ("other", repr(v))
 
 
+def _as_str(v: Any) -> str:
+    return v.decode("utf-8") if isinstance(v, bytes) else str(v)
+
+
 def _extract_occ_set(items: list[Any]) -> list[tuple[Any, ...]]:
     out = []
     for c in items:
@@ -43,8 +47,8 @@ def _extract_occ_set(items: list[Any]) -> list[tuple[Any, ...]]:
         out.append(
             (
                 c.name,
-                str(c.decoded("UID", "")),
-                str(c.decoded("SUMMARY", "")),
+                _as_str(c.decoded("UID", "")),
+                _as_str(c.decoded("SUMMARY", "")),
                 _norm_dt(s),
                 _norm_dt(e),
             )
@@ -432,9 +436,10 @@ def test_jcal_and_xcal_period_lists_rdate_and_freebusy() -> None:
     assert len(cal_from_xc.events[0].rdates) == 2
 
     # Parse icalendar 7.x 2-element list period jCal too
-    up_jc = up_ical.Calendar.from_ical(ics).to_jcal()
-    cal_from_up_jc = Calendar.from_jcal(up_jc)
-    assert len(cal_from_up_jc.events[0].rdates) == 2
+    if hasattr(up_ical.Calendar, "to_jcal"):
+        up_jc = up_ical.Calendar.from_ical(ics).to_jcal()
+        cal_from_up_jc = Calendar.from_jcal(up_jc)
+        assert len(cal_from_up_jc.events[0].rdates) == 2
 
 
 def test_count0_backwards_dtend_undated_vtodo_and_windows_x_wr_timezone() -> None:

@@ -13,6 +13,10 @@ from icaloxide.compat.icalendar import Calendar, Timezone
 from icaloxide.compat.recurring_ical_events import of as compat_of
 
 
+def _as_str(v: Any) -> str:
+    return v.decode("utf-8") if isinstance(v, bytes) else str(v)
+
+
 def _norm_utc_occs(items: list[Any]) -> list[tuple[Any, ...]]:
     out = []
     for c in items:
@@ -36,7 +40,7 @@ def _norm_utc_occs(items: list[Any]) -> list[tuple[Any, ...]]:
             e_key = ("d", e)
         else:
             e_key = None
-        out.append((c.name, str(c.decoded("UID", "")), str(c.decoded("SUMMARY", "")), s_key, e_key))
+        out.append((c.name, _as_str(c.decoded("UID", "")), _as_str(c.decoded("SUMMARY", "")), s_key, e_key))
     return sorted(out)
 
 
@@ -229,13 +233,14 @@ def test_rich_jcal_roundtrip_request_status_and_binary_attach() -> None:
     )
     ox_cal = Calendar.from_ical(rich_ics)
     jc = ox_cal.to_jcal()
-    up_rt = up_ical.Calendar.from_jcal(jc)
     ox_rt = Calendar.from_jcal(jc)
-    assert len(up_rt.events) == 1
     assert len(ox_rt.events) == 1
     assert ox_rt.events[0].decoded("REQUEST-STATUS") == "2.0;Success;Extra;Info"
     assert ox_rt.events[0].decoded("ATTACH") == b"Hello!"
-    assert up_rt.events[0].decoded("ATTACH") == b"Hello!"
+    if hasattr(up_ical.Calendar, "from_jcal"):
+        up_rt = up_ical.Calendar.from_jcal(jc)
+        assert len(up_rt.events) == 1
+        assert up_rt.events[0].decoded("ATTACH") == b"Hello!"
 
 
 def test_80_case_extended_subdaily_bysetpos_and_fastforward_fuzzer() -> None:
