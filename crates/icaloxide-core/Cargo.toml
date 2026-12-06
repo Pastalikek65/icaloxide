@@ -5,7 +5,12 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+homepage = "https://github.com/Pastalikek65/icaloxide"
+documentation = "https://docs.rs/icaloxide-core"
+readme = "../../README.md"
 description = "High-performance, zero-regex RFC 5545/7986/9073/7953 iCalendar parser, compact arena AST, and 75-octet writer."
+keywords = ["icalendar", "ics", "rfc5545", "calendar", "parser"]
+categories = ["date-and-time", "parsing", "encoding"]
 
 [lints]
 workspace = true

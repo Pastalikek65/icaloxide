@@ -7,12 +7,15 @@ import bisect
 import copy
 import datetime
 import json
+import os
 import re
 from typing import Any, Iterable, Iterator, Optional, Sequence, Union
 
 import icaloxide as _ox
 from icaloxide.compat.errors import ICalParsingError, JCalParsingError
 from icaloxide.compat.xcal import component_to_xcal, xcal_to_jcal
+
+_InputData = Union[bytes, bytearray, memoryview, str, os.PathLike[str]]
 
 
 def _escape_text(text: str) -> str:
@@ -2532,13 +2535,13 @@ class Component:
 
     @classmethod
     def parse(
-        cls, st: _ox.InputData, multiple: bool = False, *, strict: bool = False
+        cls, st: _InputData, multiple: bool = False, *, strict: bool = False
     ) -> Union[Component, list[Component]]:
         return cls.from_ical(st, multiple=multiple, strict=strict)
 
     @classmethod
     def from_ical(
-        cls, st: _ox.InputData, multiple: bool = False, *, strict: bool = False
+        cls, st: _InputData, multiple: bool = False, *, strict: bool = False
     ) -> Union[Component, list[Component]]:
         try:
             if multiple:
@@ -4028,7 +4031,7 @@ class Calendar(Component):
 
     @classmethod
     def from_ical(
-        cls, st: _ox.InputData, multiple: bool = False, *, strict: bool = False
+        cls, st: _InputData, multiple: bool = False, *, strict: bool = False
     ) -> Union[Component, list[Calendar]]:
         try:
             if multiple:

@@ -5,14 +5,19 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+homepage = "https://github.com/Pastalikek65/icaloxide"
+documentation = "https://docs.rs/icaloxide-rrule"
+readme = "../../README.md"
 description = "High-performance RFC 5545 RRULE expansion, recurrence resolution, and interval-pruned calendar query engine."
+keywords = ["icalendar", "rrule", "recurrence", "rfc5545", "calendar"]
+categories = ["date-and-time", "algorithms"]
 
 [lints]
 workspace = true
 
 [dependencies]
 compact_str = { workspace = true }
-icaloxide-core = { path = "../icaloxide-core" }
+icaloxide-core = { version = "0.10.0", path = "../icaloxide-core" }
 rustc-hash = { workspace = true }
 smallvec = { workspace = true }
 thiserror = { workspace = true }

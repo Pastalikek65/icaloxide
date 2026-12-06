@@ -1,10 +1,22 @@
 # icaloxide
 
-**Blazing-fast, low-memory iCalendar (`RFC 5545` / `7986` / `9073` / `7953`) parser, writer, and recurring event engine written in Rust for Python.**
+[![CI](https://github.com/Pastalikek65/icaloxide/actions/workflows/ci.yml/badge.svg)](https://github.com/Pastalikek65/icaloxide/actions/workflows/ci.yml)
+[![Python 3.9–3.14](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab.svg)](pyproject.toml)
+[![Rust 1.82+](https://img.shields.io/badge/rust-1.82%2B-ea580c.svg)](Cargo.toml)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
+
+**Fast, low-memory iCalendar (`RFC 5545` / `7986` / `9073` / `7953`) parser, writer, and recurring event engine written in Rust for Python.**
 
 `icaloxide` is a ground-up Rust replacement for the Python `icalendar` + `recurring-ical-events` stack, built with a compact arena AST, SIMD line scanning, zero-regex byte-level temporal parsing, embedded IANA/Windows/VTIMEZONE timezone compilation, $O(1)$ fast-forward `RRULE` expansion, and lazy PyO3 proxy objects.
 
 ## Measured Performance (`--release` vs `icalendar 7.3.2` + `recurring-ical-events 3.8.2`)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pastalikek65/icaloxide/main/docs/assets/benchmark-speed.svg" alt="icaloxide vs icalendar and recurring-ical-events latency benchmark (log scale)" width="100%" />
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pastalikek65/icaloxide/main/docs/assets/benchmark-memory.svg" alt="icaloxide process RSS and Python heap memory comparison" width="100%" />
+</p>
 
 | Workload | Upstream Python | `icaloxide` (Native) | `icaloxide.compat` | Speedup (Native / Compat) | Python Heap (`upstream` vs `icaloxide`) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -80,11 +92,23 @@ for ev in events:
 ## Documentation
 
 - [Architecture Deep-Dive](docs/architecture.md)
+- [ADR-0001: Compact Arena AST and SIMD Zero-Copy Unfolding](docs/adr/0001-compact-arena-ast-and-simd-zero-copy-unfolding.md)
+- [ADR-0002: Interval-Pruned Queries, O(1) RRULE Fast-Forward, and VALARM Skip](docs/adr/0002-interval-pruned-o1-fast-forward-rrule-and-alarm-skip.md)
+- [ADR-0003: Embedded IANA/VTIMEZONE Engine and Lazy PyO3 Compatibility Proxies](docs/adr/0003-embedded-tzdb-and-lazy-pyo3-compat-proxies.md)
 - [Migration Guide (`icalendar` & `recurring-ical-events`)](docs/migration-guide.md)
 - [Benchmark Report](benchmarks/RESULTS.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
+
+## Oxide Ecosystem (Rust-Powered Python Accelerators)
+
+`icaloxide` is part of the **Oxide Series** — drop-in Rust + PyO3 (`abi3`) replacements for CPU- and memory-bound Python libraries with zero runtime regressions and verifiable differential test suites:
+
+| Library | Replaces | Highlights | Status |
+| :--- | :--- | :--- | :--- |
+| **[`dateoxide`](https://github.com/Pastalikek65/dateoxide)** | `dateparser` | 45x–7,200x faster (1T) / 30,711x (Rayon), 205 languages, zero ReDoS, embedded Umm al-Qura Hijri | [PyPI](https://pypi.org/project/dateoxide/) · [crates.io](https://crates.io/crates/dateoxide-core) |
+| **[`icaloxide`](https://github.com/Pastalikek65/icaloxide)** *(this repo)* | `icalendar` + `recurring-ical-events` | 66x–613x faster parsing & RRULE queries, 64.6% lower RSS, arena AST, SIMD unfolding, embedded IANA TZDB | Beta (`v0.10.0`) |
 
 ## Development
 

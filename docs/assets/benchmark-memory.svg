@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390" role="img" aria-label="icaloxide process RSS and Python heap memory comparison">
+  <defs>
+    <linearGradient id="cyanGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="tealGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="879" height="389" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+
+  <text x="24" y="34" fill="#f0f6fc" font-size="17" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Memory Footprint — Total Process RSS &amp; Python Heap (tracemalloc)</text>
+  <text x="24" y="54" fill="#8b949e" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Lower is better · Compact Rust arena AST + lazy PyO3 proxies avoid Python object-graph bloat</text>
+
+  <text x="24" y="84" fill="#7dd3fc" font-size="11.5" font-weight="700" letter-spacing="0.06em" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">TOTAL PROCESS RSS DELTA (PSUTIL · 10,000-EVENT 3.74 MB CALENDAR)</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    
+    <text x="24" y="111" fill="#e6edf3" font-size="12.5" font-weight="600">icalendar.Calendar.from_ical</text>
+    <rect x="275" y="98" width="381.0" height="18" rx="4" fill="#64748b"/>
+    <text x="664.0" y="111" fill="#cbd5e1" font-size="11.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">+61.31 MB (Baseline)</text>
+    <text x="24" y="141" fill="#e6edf3" font-size="12.5" font-weight="600">icaloxide.compat.Calendar</text>
+    <rect x="275" y="128" width="158.5" height="18" rx="4" fill="url(#tealGrad2)"/>
+    <text x="441.5" y="141" fill="#5eead4" font-size="11.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">+25.50 MB (-58.4% RSS)</text>
+    <text x="24" y="171" fill="#e6edf3" font-size="12.5" font-weight="600">icaloxide.Calendar (Native)</text>
+    <rect x="275" y="158" width="135.0" height="18" rx="4" fill="url(#cyanGrad2)"/>
+    <text x="418.0" y="171" fill="#7dd3fc" font-size="11.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">+21.73 MB (-64.6% RSS)</text>
+  </g>
+
+  <line x1="24" y1="196" x2="856" y2="196" stroke="#21262d" stroke-width="1"/>
+
+  <text x="24" y="216" fill="#6ee7b7" font-size="11.5" font-weight="700" letter-spacing="0.06em" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">PEAK PYTHON HEAP ALLOCATION (TRACEMALLOC)</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    
+    <text x="24" y="244" fill="#e6edf3" font-size="12.5" font-weight="600">Recurring count() 5y (200 series)</text>
+    <rect x="275" y="228" width="410.5" height="14" rx="3.5" fill="#475569"/>
+    <text x="693.5" y="239" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">132.1 MB (upstream)</text>
+    <rect x="275" y="245" width="5.0" height="14" rx="3.5" fill="url(#emeraldGrad2)"/>
+    <text x="288.0" y="256" fill="#6ee7b7" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.69 KB (-99.999%) (icaloxide)</text>
+    <text x="24" y="290" fill="#e6edf3" font-size="12.5" font-weight="600">Parse 10,000 events (3.74 MB)</text>
+    <rect x="275" y="274" width="189.8" height="14" rx="3.5" fill="#475569"/>
+    <text x="472.8" y="285" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">61.1 MB (upstream)</text>
+    <rect x="275" y="291" width="5.0" height="14" rx="3.5" fill="url(#emeraldGrad2)"/>
+    <text x="288.0" y="302" fill="#6ee7b7" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.16 KB (-99.999%) (icaloxide)</text>
+    <text x="24" y="336" fill="#e6edf3" font-size="12.5" font-weight="600">Recurring between() 1y (9,133 occs)</text>
+    <rect x="275" y="320" width="102.2" height="14" rx="3.5" fill="#475569"/>
+    <text x="385.2" y="331" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">32.9 MB (upstream)</text>
+    <rect x="275" y="337" width="5.0" height="14" rx="3.5" fill="url(#emeraldGrad2)"/>
+    <text x="288.0" y="348" fill="#6ee7b7" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1.57 MB (-95.2%) (icaloxide)</text>
+  </g>
+
+  <text x="856" y="378" text-anchor="end" fill="#6e7681" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">OXIDE SERIES · LAZY PYO3 PROXIES · ZERO HEAP BLOAT</text>
+</svg>

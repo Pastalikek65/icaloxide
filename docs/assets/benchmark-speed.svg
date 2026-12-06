@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 452" width="880" height="452" role="img" aria-label="icaloxide vs icalendar and recurring-ical-events latency benchmark">
+  <defs>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="879" height="451" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+
+  <text x="24" y="34" fill="#f0f6fc" font-size="17" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">icaloxide vs icalendar 7.3.2 + recurring-ical-events 3.8.2 — Latency (ms, log scale)</text>
+  <text x="24" y="54" fill="#8b949e" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Lower is better · Release build (--release) · Reproducible via python benchmarks/bench.py</text>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5">
+    <rect x="24" y="68" width="12" height="10" rx="2" fill="#475569"/>
+    <text x="42" y="77" fill="#94a3b8">icalendar + recurring-ical-events</text>
+
+    <rect x="260" y="68" width="12" height="10" rx="2" fill="#38bdf8"/>
+    <text x="278" y="77" fill="#7dd3fc">icaloxide (Native Rust API)</text>
+
+    <rect x="465" y="68" width="12" height="10" rx="2" fill="#2dd4bf"/>
+    <text x="483" y="77" fill="#5eead4">icaloxide.compat (Drop-in API)</text>
+  </g>
+
+  <line x1="328.7" y1="90" x2="328.7" y2="412" stroke="#263042" stroke-width="1" stroke-dasharray="3,4"/><text x="328.7" y="428" text-anchor="middle" fill="#8b949e" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1ms</text><line x1="434.8" y1="90" x2="434.8" y2="412" stroke="#263042" stroke-width="1" stroke-dasharray="3,4"/><text x="434.8" y="428" text-anchor="middle" fill="#8b949e" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">10ms</text><line x1="540.9" y1="90" x2="540.9" y2="412" stroke="#263042" stroke-width="1" stroke-dasharray="3,4"/><text x="540.9" y="428" text-anchor="middle" fill="#8b949e" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">100ms</text><line x1="647.0" y1="90" x2="647.0" y2="412" stroke="#263042" stroke-width="1" stroke-dasharray="3,4"/><text x="647.0" y="428" text-anchor="middle" fill="#8b949e" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1,000ms</text>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    
+  <g>
+    <text x="24" y="122" fill="#e6edf3" font-size="13" font-weight="600">Parse 10,000 events (3.74 MB)</text>
+    <text x="24" y="139" fill="#8b949e" font-size="11">Native 103.8x · Compat 99.9x</text>
+
+    <!-- upstream -->
+    <rect x="265" y="100" width="412.1" height="13" rx="3.5" fill="#475569"/>
+    <text x="685.1" y="110.5" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1,924.47 ms</text>
+
+    <!-- icaloxide native -->
+    <rect x="265" y="117" width="198.2" height="13" rx="3.5" fill="url(#cyanGrad)"/>
+    <text x="471.2" y="127.5" fill="#7dd3fc" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">18.55 ms (103.8x faster)</text>
+
+    <!-- icaloxide.compat -->
+    <rect x="265" y="134" width="200.0" height="13" rx="3.5" fill="url(#tealGrad)"/>
+    <text x="473.0" y="144.5" fill="#5eead4" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">19.27 ms (99.9x faster)</text>
+  </g>
+  <g>
+    <text x="24" y="185" fill="#e6edf3" font-size="13" font-weight="600">Recurring count() 5y (200 series)</text>
+    <text x="24" y="202" fill="#8b949e" font-size="11">Native 111.6x · Compat 112.5x</text>
+
+    <!-- upstream -->
+    <rect x="265" y="163" width="408.7" height="13" rx="3.5" fill="#475569"/>
+    <text x="681.7" y="173.5" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1,786.30 ms</text>
+
+    <!-- icaloxide native -->
+    <rect x="265" y="180" width="191.4" height="13" rx="3.5" fill="url(#cyanGrad)"/>
+    <text x="464.4" y="190.5" fill="#7dd3fc" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">16.00 ms (111.6x faster)</text>
+
+    <!-- icaloxide.compat -->
+    <rect x="265" y="197" width="191.1" height="13" rx="3.5" fill="url(#tealGrad)"/>
+    <text x="464.1" y="207.5" fill="#5eead4" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">15.88 ms (112.5x faster)</text>
+  </g>
+  <g>
+    <text x="24" y="248" fill="#e6edf3" font-size="13" font-weight="600">Recurring between() 1y (9,133 occs)</text>
+    <text x="24" y="265" fill="#8b949e" font-size="11">Native 66.2x · Compat 30.0x</text>
+
+    <!-- upstream -->
+    <rect x="265" y="226" width="350.1" height="13" rx="3.5" fill="#475569"/>
+    <text x="623.1" y="236.5" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">500.45 ms</text>
+
+    <!-- icaloxide native -->
+    <rect x="265" y="243" width="156.9" height="13" rx="3.5" fill="url(#cyanGrad)"/>
+    <text x="429.9" y="253.5" fill="#7dd3fc" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">7.56 ms (66.2x faster)</text>
+
+    <!-- icaloxide.compat -->
+    <rect x="265" y="260" width="193.3" height="13" rx="3.5" fill="url(#tealGrad)"/>
+    <text x="466.3" y="270.5" fill="#5eead4" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">16.68 ms (30.0x faster)</text>
+  </g>
+  <g>
+    <text x="24" y="311" fill="#e6edf3" font-size="13" font-weight="600">Serialize 5,000 events (to_ical)</text>
+    <text x="24" y="328" fill="#8b949e" font-size="11">Native 81.9x · Compat 84.2x</text>
+
+    <!-- upstream -->
+    <rect x="265" y="289" width="348.4" height="13" rx="3.5" fill="#475569"/>
+    <text x="621.4" y="299.5" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">482.31 ms</text>
+
+    <!-- icaloxide native -->
+    <rect x="265" y="306" width="145.4" height="13" rx="3.5" fill="url(#cyanGrad)"/>
+    <text x="418.4" y="316.5" fill="#7dd3fc" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">5.89 ms (81.9x faster)</text>
+
+    <!-- icaloxide.compat -->
+    <rect x="265" y="323" width="144.1" height="13" rx="3.5" fill="url(#tealGrad)"/>
+    <text x="417.1" y="333.5" fill="#5eead4" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">5.73 ms (84.2x faster)</text>
+  </g>
+  <g>
+    <text x="24" y="374" fill="#e6edf3" font-size="13" font-weight="600">Streaming after() next 20</text>
+    <text x="24" y="391" fill="#8b949e" font-size="11">Native 613.9x · Compat 608.8x</text>
+
+    <!-- upstream -->
+    <rect x="265" y="352" width="323.4" height="13" rx="3.5" fill="#475569"/>
+    <text x="596.4" y="362.5" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">280.73 ms</text>
+
+    <!-- icaloxide native -->
+    <rect x="265" y="369" width="27.9" height="13" rx="3.5" fill="url(#cyanGrad)"/>
+    <text x="300.9" y="379.5" fill="#7dd3fc" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.46 ms (613.9x faster)</text>
+
+    <!-- icaloxide.compat -->
+    <rect x="265" y="386" width="27.9" height="13" rx="3.5" fill="url(#tealGrad)"/>
+    <text x="300.9" y="396.5" fill="#5eead4" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.46 ms (608.8x faster)</text>
+  </g>
+  </g>
+
+  <text x="856" y="442" text-anchor="end" fill="#6e7681" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">OXIDE SERIES · ARENA AST + SIMD + O(1) RRULE</text>
+</svg>

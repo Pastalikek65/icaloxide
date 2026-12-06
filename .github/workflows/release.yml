@@ -46,6 +46,11 @@ jobs:
           args: --release --out dist
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
+      - name: Smoke test native abi3 wheel on Windows x64
+        if: matrix.os == 'windows-latest'
+        run: |
+          python -c "import glob, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--force-reinstall', *glob.glob('dist/*.whl')])"
+          python -c "import datetime, icaloxide; from zoneinfo import ZoneInfo; r = icaloxide.RRule('FREQ=DAILY;COUNT=3'); out = r.all(datetime.datetime(2026, 5, 1, 9, 0, tzinfo=ZoneInfo('Europe/Berlin'))); assert len(out) == 3, out"
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux || 'native' }}
@@ -65,10 +70,46 @@ jobs:
           name: sdist
           path: dist
 
+  smoke-test-abi3:
+    name: Smoke Test Wheels (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: [build-wheels]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
+            artifact: wheels-ubuntu-latest-x86_64-auto
+          - os: ubuntu-latest
+            python: "3.13"
+            artifact: wheels-ubuntu-latest-x86_64-auto
+          - os: macos-latest
+            python: "3.12"
+            artifact: wheels-macos-latest-aarch64-native
+          - os: windows-latest
+            python: "3.9"
+            artifact: wheels-windows-latest-x64-native
+          - os: windows-latest
+            python: "3.13"
+            artifact: wheels-windows-latest-x64-native
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+      - name: Install wheel and run isolated smoke test
+        run: |
+          python -c "import glob, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', *glob.glob('dist/*.whl')])"
+          python -c "import datetime, icaloxide; from icaloxide.compat import Calendar, of; ics = b'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Smoke//EN\r\nBEGIN:VEVENT\r\nUID:s1\r\nDTSTART;TZID=Europe/Berlin:20260701T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Smoke\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'; cal = icaloxide.Calendar.from_ical(ics); occs = cal.query().between(datetime.date(2026, 7, 1), datetime.date(2026, 7, 10)); assert len(occs) == 3 and occs[0].start.tzinfo is not None; compat_occs = of(Calendar.from_ical(ics)).between(datetime.date(2026, 7, 1), datetime.date(2026, 7, 10)); assert len(compat_occs) == 3"
+
   publish-github-release:
     name: Create GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-wheels, build-sdist]
+    needs: [build-wheels, build-sdist, smoke-test-abi3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -84,7 +125,7 @@ jobs:
   publish-pypi:
     name: Publish to PyPI
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-wheels, build-sdist]
+    needs: [build-wheels, build-sdist, smoke-test-abi3]
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -100,7 +141,7 @@ jobs:
   publish-crates:
     name: Publish Rust crates to crates.io
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-wheels]
+    needs: [build-wheels, smoke-test-abi3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +152,7 @@ jobs:
         run: |
           if [ -n "$CARGO_REGISTRY_TOKEN" ]; then
             cargo publish -p icaloxide-core --token "$CARGO_REGISTRY_TOKEN"
-            sleep 15
+            sleep 25
             cargo publish -p icaloxide-rrule --token "$CARGO_REGISTRY_TOKEN"
           else
             echo "CARGO_REGISTRY_TOKEN not set; skipping crates.io publish."

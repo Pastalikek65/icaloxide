@@ -5,10 +5,13 @@ build-backend = "maturin"
 [project]
 name = "icaloxide"
 version = "0.10.0"
-description = "Blazing-fast, low-memory iCalendar (RFC 5545/7986/9073/7953) parser, writer, and recurring event engine written in Rust for Python."
+description = "Fast, low-memory iCalendar (RFC 5545/7986/9073/7953) parser, writer, and recurring event engine written in Rust for Python."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }
+dependencies = [
+    "tzdata>=2024.1; sys_platform == 'win32'",
+]
 keywords = ["icalendar", "ics", "rrule", "recurring-events", "calendar", "rust", "parser"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -31,6 +34,8 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/Pastalikek65/icaloxide"
 Repository = "https://github.com/Pastalikek65/icaloxide"
+Documentation = "https://github.com/Pastalikek65/icaloxide/tree/main/docs"
+Changelog = "https://github.com/Pastalikek65/icaloxide/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Pastalikek65/icaloxide/issues"
 
 [project.scripts]
@@ -45,6 +50,7 @@ dev = [
     "recurring-ical-events>=3.3",
     "psutil>=6.0",
     "ruff>=0.6",
+    "mypy>=1.10",
 ]
 
 [tool.maturin]
