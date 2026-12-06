@@ -41,8 +41,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv venv
       - run: uv pip install maturin pytest tzdata icalendar recurring-ical-events psutil ruff
       - run: uv run --no-sync maturin develop --release
+        env:
+          PYO3_USE_ABI3_FORWARD_COMPATIBILITY: "1"
       - run: uv run --no-sync ruff check python tests benchmarks
       - run: uv run --no-sync pytest -v

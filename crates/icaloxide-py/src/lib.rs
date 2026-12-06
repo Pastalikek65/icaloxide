@@ -2557,8 +2557,8 @@ fn resolve_tzid(tzid: &str) -> Option<String> {
     None
 }
 
-#[pyfunction]
-fn _unpickle_calendar(py: Python<'_>, data: &Bound<'_, PyBytes>) -> PyResult<PyCalendar> {
+#[pyfunction(name = "_unpickle_calendar")]
+fn unpickle_calendar(py: Python<'_>, data: &Bound<'_, PyBytes>) -> PyResult<PyCalendar> {
     let bytes = data.as_bytes().to_vec();
     let cal = py
         .allow_threads(|| CoreCalendar::parse_with_options(&bytes, &ParseOptions::lenient()))
@@ -2569,8 +2569,8 @@ fn _unpickle_calendar(py: Python<'_>, data: &Bound<'_, PyBytes>) -> PyResult<PyC
     })
 }
 
-#[pymodule]
-fn _icaloxide(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_icaloxide")]
+fn icaloxide(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_class::<PyCalendar>()?;
     m.add_class::<PyCalendarBuilder>()?;
@@ -2580,7 +2580,7 @@ fn _icaloxide(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyOccurrenceIterator>()?;
     m.add_class::<PyOccurrencePageIterator>()?;
     m.add_class::<PyRRule>()?;
-    m.add_function(wrap_pyfunction!(_unpickle_calendar, m)?)?;
+    m.add_function(wrap_pyfunction!(unpickle_calendar, m)?)?;
     m.add_function(wrap_pyfunction!(parse_component, m)?)?;
     m.add_function(wrap_pyfunction!(vtimezone_for_tzid, m)?)?;
     m.add_function(wrap_pyfunction!(compile_vtimezone_transitions, m)?)?;
