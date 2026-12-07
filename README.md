@@ -109,6 +109,7 @@ for ev in events:
 | :--- | :--- | :--- | :--- |
 | **[`dateoxide`](https://github.com/Pastalikek65/dateoxide)** | `dateparser` | 45x–7,200x faster (1T) / 30,711x (Rayon), 205 languages, zero ReDoS, embedded Umm al-Qura Hijri | [PyPI](https://pypi.org/project/dateoxide/) · [crates.io](https://crates.io/crates/dateoxide-core) |
 | **[`icaloxide`](https://github.com/Pastalikek65/icaloxide)** *(this repo)* | `icalendar` + `recurring-ical-events` | 66x–613x faster parsing & RRULE queries, 64.6% lower RSS, arena AST, SIMD unfolding, embedded IANA TZDB | Beta (`v0.10.0`) |
+| **[`phoneoxide`](https://github.com/Pastalikek65/phoneoxide)** | `phonenumbers` | 11.9x–26.8x faster (1T) / 45.4x–77.6x (Rayon, up to 5.03M/s), 1.5x less import RAM, 2.9x smaller Python heap, zero ReDoS, `libphonenumber v9.0.45` (`abi3-py39`) | Beta (`v0.1.0`) |
 
 ## Development
 
